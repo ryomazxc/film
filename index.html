@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ход практики — PHP в Docker и каталог из JSON</title>
+<style>
+:root{color-scheme:light;--bg:#f6f8ff;--surface:#fff;--ink:#17243a;--muted:#465574;--line:#d8e2f2;--accent:#4930a8;--soft:#eeebff;--success:#e5f8f6;--terminal:#10233e;--termtext:#f6f8ff}
+*{box-sizing:border-box}
+html{scroll-padding-top:1.5rem}
+body{margin:0;background:var(--bg);color:var(--ink);font:1.16rem/1.55 system-ui,"Segoe UI",sans-serif}
+.wrap{width:min(100% - 3rem, 64rem);margin-inline:auto}
+header{background:var(--surface);border-bottom:1px solid var(--line);padding:3.2rem 0 2.65rem}
+h1,h2,h3{line-height:1.15;letter-spacing:-.025em}
+h1{font-size:clamp(2.35rem,6vw,4rem);max-width:18ch;margin:.25rem 0 .75rem}
+h2{font-size:clamp(1.65rem,3.2vw,2.35rem);margin:0 0 .75rem}
+h3{font-size:1.3rem;margin:1.35rem 0 .35rem}
+p,ol,ul{margin:.65rem 0}
+li+li{margin-top:.35rem}
+a{color:var(--accent);text-underline-offset:.2em}
+:focus-visible{outline:3px solid #674bdc;outline-offset:4px}
+.kicker,.time{font-weight:700;color:var(--accent);font-size:1rem}
+.lead{max-width:56ch;color:var(--muted)}
+nav{display:flex;flex-wrap:wrap;gap:.5rem 1.2rem;padding:1.15rem 0}
+nav a{font-size:1rem;font-weight:650}
+main{padding-bottom:3rem}
+section{padding:clamp(1.15rem,3vw,2rem);margin:0 0 1.25rem;border:1px solid var(--line);border-radius:1rem;background:var(--surface)}
+.time{display:block;margin-bottom:.5rem}
+.group{font-size:1.13rem;font-weight:750;color:var(--accent);margin:1.9rem 0 .75rem}
+.code{margin:.85rem 0;border-radius:.7rem;overflow:hidden;background:var(--terminal);color:var(--termtext)}
+.code-bar{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.55rem .8rem;background:#1b3558;font-size:.95rem}
+.copy{background:#e9edff;border:0;border-radius:.35rem;color:#312078;font:inherit;font-weight:700;padding:.36rem .7rem;cursor:pointer;min-width:8.4em}
+.copy:hover{background:#d5dfff}
+pre{margin:0;padding:.85rem 1rem 1rem;overflow:auto;line-height:1.5;tab-size:4}
+code{font-family:"Cascadia Code",Consolas,monospace;font-size:.94em}
+:not(pre)>code{background:#eef1fa;border-radius:.22rem;padding:.06em .3em;overflow-wrap:anywhere}
+pre code{font-size:1rem}
+.result,.cue{padding:.65rem .85rem;border-radius:.45rem;margin:.9rem 0 0}
+.result{background:var(--success)}
+.cue{background:var(--soft);color:#322878}
+details{margin-top:1rem;padding:.7rem .9rem;border:1px solid var(--line);border-radius:.5rem}
+summary{cursor:pointer;color:var(--accent);font-weight:700}
+.formats{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.35fr) minmax(0,1fr);gap:.65rem}
+.formats pre{padding:.7rem}
+.formats .code-bar{flex-wrap:wrap}
+.formats code{font-size:.92rem}
+.catalog-preview{display:block;width:100%;height:24rem;margin:.8rem 0;border:1px solid var(--line);border-radius:.65rem;background:#f2f5fa}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:930px){.formats{grid-template-columns:1fr}}
+@media(max-width:490px){.wrap{width:calc(100% - 1.2rem)} header{padding:1.75rem 0} body{font-size:1.06rem}}
+@media print{body,header,section{background:white;color:black}nav,.copy{display:none}section{border:0;padding:.35rem 0}.code,.code-bar{background:white;color:black}.code{border:1px solid #aaa}pre{white-space:pre-wrap;overflow-wrap:anywhere}h2,h3{break-after:avoid}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<p class="kicker">Веб-программирование · 2-й курс · две пары</p>
+<h1>PHP в Docker и каталог из JSON</h1>
+<p class="lead">Ход практики для показа с экрана. В каждом шаге указано, где выполнить команду или куда вставить код.</p>
+</div></header>
+<main class="wrap">
+<nav aria-label="Шаги практики">
+<a href="#check">Проверка Docker</a>
+<a href="#project">Папка проекта</a>
+<a href="#compose">Compose</a>
+<a href="#formats">Форматы</a>
+<a href="#first-record">Первая запись</a>
+<a href="#list">Список фильмов</a>
+<a href="#serials">Сериалы</a>
+<a href="#layout">Оформление</a>
+<a href="#finish">Завершение</a>
+</nav>
+<h2 class="group">Первая пара</h2>
+<section id="check">
+<span class="time">0–15 минут</span>
+<h2>1. Проверка Docker и PHP</h2>
+<p>В Windows с Docker Desktop откройте приложение и дождитесь запуска движка. Команды вводите в <strong>PowerShell</strong>. Если Docker Engine установлен в Linux или внутри WSL 2, откройте терминал этого дистрибутива.</p>
+<p>Следующие команды можно выполнять <strong>из любой папки</strong>. Запускайте их по одной.</p>
+<div class="code" id="code-docker_version"><div class="code-bar"><span>Терминал</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>docker version</code></pre></div>
+<p class="result">В выводе есть разделы <strong>Client</strong> и <strong>Server</strong>.</p>
+<div class="code" id="code-compose_version"><div class="code-bar"><span>Терминал</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>docker compose version</code></pre></div>
+<p class="result">В терминале появилась версия Docker Compose.</p>
+<div class="code" id="code-php_version"><div class="code-bar"><span>Терминал</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>docker run --rm php:8.3-apache php -v</code></pre></div>
+<p class="result">В выводе появилась строка <code>PHP 8.3.x (cli)</code>. Последняя цифра версии может отличаться. Тестовый контейнер завершится, а скачанный образ останется на компьютере.</p>
+<details><summary>Если проверка остановилась</summary>
+<ul>
+<li><strong>Ошибка подключения к движку.</strong> Проверьте, запущен ли Docker Desktop или Docker Engine в выбранном окружении.</li>
+<li><strong>В Windows не запускается WSL 2.</strong> Откройте Диспетчер задач → Производительность → ЦП и проверьте, что виртуализация включена. Состояние WSL можно проверить в PowerShell.</li>
+</ul>
+<div class="code" id="code-wsl_version"><div class="code-bar"><span>PowerShell</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>wsl --version</code></pre></div>
+<div class="code" id="code-wsl_status"><div class="code-bar"><span>PowerShell</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>wsl --status</code></pre></div>
+<p><strong>Ошибка при скачивании образа, например TLS handshake timeout.</strong> Повторите загрузку отдельной командой. После её завершения снова проверьте версию PHP.</p>
+<div class="code" id="code-pull"><div class="code-bar"><span>Терминал</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>docker pull php:8.3-apache</code></pre></div>
+</details>
+</section>
+<section id="project">
+<span class="time">15–25 минут</span>
+<h2>2. Папка проекта</h2>
+<p>Распакуйте <strong>заготовку для студентов</strong>. В редакторе откройте папку <code>php-xml-lab</code>. В начале в ней есть папка <code>app</code> с файлами сайта.</p>
+<div class="code" id="code-tree"><div class="code-bar"><span>Структура папки</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>php-xml-lab/
+└── app/
+    ├── index.php
+    └── data/
+        ├── movies.json
+        └── serials.json</code></pre></div>
+<p>Откройте <code>app/index.php</code>. В заготовке уже есть тестовый код. Если создаёте файл на экране с нуля, вставьте этот фрагмент целиком.</p>
+<div class="code" id="code-start"><div class="code-bar"><span>app/index.php</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>&lt;?php
+echo &#x27;PHP работает&#x27;;</code></pre></div>
+<p class="cue"><strong>Скажите группе.</strong> Когда мы откроем сайт, Apache передаст этот файл на выполнение PHP, и браузер покажет текст.</p>
+</section>
+<section id="compose">
+<span class="time">25–55 минут</span>
+<h2>3. Настройка и запуск Compose</h2>
+<p>Создайте <code>compose.yaml</code> <strong>рядом с папкой <code>app</code></strong>. Вставьте весь блок, сохранив отступы.</p>
+<div class="code" id="code-yaml"><div class="code-bar"><span>compose.yaml</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>services:
+  web:
+    image: php:8.3-apache
+    ports:
+      - &quot;127.0.0.1:8080:80&quot;
+    volumes:
+      - &quot;./app:/var/www/html:ro&quot;</code></pre></div>
+<ul>
+<li><code>image</code> выбирает готовый образ с PHP и Apache.</li>
+<li><code>ports</code> направляет запрос с порта <code>8080</code> компьютера на порт <code>80</code> контейнера.</li>
+<li><code>volumes</code> подключает папку <code>app</code> к каталогу Apache <code>/var/www/html</code>. Суффикс <code>:ro</code> разрешает контейнеру читать файлы. На компьютере их можно редактировать.</li>
+</ul>
+<p>В Windows откройте в Проводнике папку с <code>compose.yaml</code>, введите <code>powershell</code> в адресной строке Проводника и нажмите Enter. В Linux или WSL откройте терминал в этой папке. Выполните команды по очереди.</p>
+<div class="code" id="code-config"><div class="code-bar"><span>Терминал · папка проекта</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>docker compose config</code></pre></div>
+<div class="code" id="code-up"><div class="code-bar"><span>Терминал · папка проекта</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>docker compose up -d</code></pre></div>
+<div class="code" id="code-ps"><div class="code-bar"><span>Терминал · папка проекта</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>docker compose ps</code></pre></div>
+<p class="result">Сервис <code>web</code> в состоянии <code>Up</code>. Откройте <a href="http://localhost:8080/" target="_blank" rel="noopener">http://localhost:8080/</a>. Браузер должен показать <strong>«PHP работает»</strong>.</p>
+<p class="cue"><strong>Покажите.</strong> Измените текст в <code>app/index.php</code>, сохраните файл и обновите вкладку. Apache увидит правку из подключённой папки. После показа верните исходную надпись.</p>
+<details><summary>Если страница не открылась</summary>
+<p>Если Compose сообщает, что файла нет, проверьте текущую папку и расширение <code>compose.yaml</code>. Если порт <code>8080</code> занят, замените его в <code>compose.yaml</code> на <code>8081</code>, повторите запуск и откройте <a href="http://localhost:8081/" target="_blank" rel="noopener">http://localhost:8081/</a>.</p>
+<p>Если сервис завершился, посмотрите его состояние и журнал.</p>
+<div class="code" id="code-ps_all"><div class="code-bar"><span>Терминал · папка проекта</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>docker compose ps -a</code></pre></div>
+<div class="code" id="code-logs"><div class="code-bar"><span>Терминал · папка проекта</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>docker compose logs --tail=30 web</code></pre></div>
+</details>
+</section>
+<section id="formats">
+<span class="time">55–65 минут</span>
+<h2>4. Один фильм в трёх форматах</h2>
+<p>Укажите название и год выпуска в каждом примере. В CSV это столбцы, в XML — элементы, в JSON — пары «ключ — значение».</p>
+<div class="formats"><div class="code" id="code-csv"><div class="code-bar"><span>CSV</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>title_russian,year
+Джой,2015</code></pre></div><div class="code" id="code-xml"><div class="code-bar"><span>XML</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>&lt;movie&gt;
+  &lt;title_russian&gt;Джой&lt;/title_russian&gt;
+  &lt;year&gt;2015&lt;/year&gt;
+&lt;/movie&gt;</code></pre></div><div class="code" id="code-json"><div class="code-bar"><span>JSON</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>{
+  &quot;title_russian&quot;: &quot;Джой&quot;,
+  &quot;year&quot;: 2015
+}</code></pre></div></div>
+<p>В <code>app/data/movies.json</code> у фильма «Джой» поле <code>genre</code> хранит массив из трёх строк.</p>
+<div class="code" id="code-genres"><div class="code-bar"><span>movies.json · фрагмент записи</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>{
+  &quot;title_russian&quot;: &quot;Джой&quot;,
+  &quot;year&quot;: 2015,
+  &quot;genre&quot;: [
+    &quot;биография&quot;,
+    &quot;драма&quot;,
+    &quot;комедия&quot;
+  ]
+}</code></pre></div>
+</section>
+<section id="first-record">
+<span class="time">65–90 минут</span>
+<h2>5. Первая запись каталога</h2>
+<p>В редакторе <strong>замените содержимое <code>app/index.php</code> целиком</strong> следующим кодом. Сохраните файл и обновите страницу.</p>
+<div class="code" id="code-first"><div class="code-bar"><span>app/index.php · полный файл</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>&lt;?php
+header(&#x27;Content-Type: text/html; charset=UTF-8&#x27;);
+
+$json = file_get_contents(__DIR__ . &#x27;/data/movies.json&#x27;);
+
+if ($json === false) {
+    exit(&#x27;Не удалось прочитать файл.&#x27;);
+}
+
+$movies = json_decode($json, true);
+
+if (!is_array($movies) || !array_is_list($movies)) {
+    exit(&#x27;Ожидался JSON-массив записей.&#x27;);
+}
+
+if ($movies === []) {
+    exit(&#x27;Каталог пуст.&#x27;);
+}
+
+$movie = $movies[0];
+echo &#x27;&lt;p&gt;&#x27; . htmlspecialchars($movie[&#x27;title_russian&#x27;]) . &#x27;&lt;/p&gt;&#x27;;
+echo &#x27;&lt;p&gt;Год: &#x27; . $movie[&#x27;year&#x27;] . &#x27;&lt;/p&gt;&#x27;;
+echo &#x27;&lt;p&gt;Всего записей: &#x27; . count($movies) . &#x27;&lt;/p&gt;&#x27;;</code></pre></div>
+<p class="cue"><strong>Объясните.</strong> <code>file_get_contents()</code> читает файл как строку. <code>json_decode($json, true)</code> преобразует объекты JSON в ассоциативные массивы PHP. Индекс <code>0</code> выбирает первую запись, а <code>count()</code> считает весь каталог.</p>
+<p class="result">В браузере три строки <strong>«Джой»</strong>, <strong>«Год: 2015»</strong> и <strong>«Всего записей: 25»</strong>.</p>
+</section>
+<h2 class="group">Вторая пара</h2>
+<section id="list">
+<span class="time">0–55 минут</span>
+<h2>6. От одной записи к списку фильмов</h2>
+<p>Откройте результат первой пары. Если контейнер остановлен, повторите команду запуска из папки с <code>compose.yaml</code>.</p>
+<div class="code" id="code-up_again"><div class="code-bar"><span>Терминал · папка проекта</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>docker compose up -d</code></pre></div>
+<h3>Вывод списка через foreach</h3>
+<p>В <code>app/index.php</code> оставьте чтение файла и проверки. Выделите текст <strong>от строки <code>$movie = $movies[0];</code> до конца файла</strong> и вставьте блок ниже, включая первый <code>?&gt;</code>.</p>
+<div class="code" id="code-list"><div class="code-bar"><span>app/index.php · конец файла</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>?&gt;
+&lt;!doctype html&gt;
+&lt;html lang=&quot;ru&quot;&gt;
+&lt;head&gt;
+    &lt;meta charset=&quot;utf-8&quot;&gt;
+    &lt;title&gt;Каталог фильмов и сериалов&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;h1&gt;Каталог фильмов и сериалов&lt;/h1&gt;
+    &lt;p&gt;Всего записей: &lt;?= count($movies) ?&gt;&lt;/p&gt;
+    &lt;ol&gt;
+        &lt;?php foreach ($movies as $movie): ?&gt;
+            &lt;li&gt;
+                &lt;?= htmlspecialchars($movie[&#x27;title_russian&#x27;]) ?&gt;
+                — &lt;?= $movie[&#x27;year&#x27;] ?&gt;
+            &lt;/li&gt;
+        &lt;?php endforeach; ?&gt;
+    &lt;/ol&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre></div>
+<p class="result">В списке <strong>25 пунктов</strong>. Первый — <strong>«Джой — 2015»</strong>.</p>
+<h3>Оригинальное название</h3>
+<p>Внутри <code>foreach</code> замените весь элемент от <code>&lt;li&gt;</code> до <code>&lt;/li&gt;</code> этим блоком.</p>
+<div class="code" id="code-item"><div class="code-bar"><span>app/index.php · пункт списка</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>            &lt;li&gt;
+                &lt;?= htmlspecialchars($movie[&#x27;title_russian&#x27;]) ?&gt;
+                (&lt;?= htmlspecialchars($movie[&#x27;title_original&#x27;]) ?&gt;),
+                &lt;?= $movie[&#x27;year&#x27;] ?&gt;
+            &lt;/li&gt;</code></pre></div>
+<p class="result">Первая строка — <strong>«Джой (Joy), 2015»</strong>.</p>
+<details><summary>Полный index.php для сверки</summary>
+<div class="code" id="code-final"><div class="code-bar"><span>app/index.php · полный файл</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>&lt;?php
+header(&#x27;Content-Type: text/html; charset=UTF-8&#x27;);
+
+$json = file_get_contents(__DIR__ . &#x27;/data/movies.json&#x27;);
+
+if ($json === false) {
+    exit(&#x27;Не удалось прочитать файл.&#x27;);
+}
+
+$movies = json_decode($json, true);
+
+if (!is_array($movies) || !array_is_list($movies)) {
+    exit(&#x27;Ожидался JSON-массив записей.&#x27;);
+}
+
+if ($movies === []) {
+    exit(&#x27;Каталог пуст.&#x27;);
+}
+?&gt;
+&lt;!doctype html&gt;
+&lt;html lang=&quot;ru&quot;&gt;
+&lt;head&gt;
+    &lt;meta charset=&quot;utf-8&quot;&gt;
+    &lt;title&gt;Каталог фильмов и сериалов&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;h1&gt;Каталог фильмов и сериалов&lt;/h1&gt;
+    &lt;p&gt;Всего записей: &lt;?= count($movies) ?&gt;&lt;/p&gt;
+    &lt;ol&gt;
+        &lt;?php foreach ($movies as $movie): ?&gt;
+            &lt;li&gt;
+                &lt;?= htmlspecialchars($movie[&#x27;title_russian&#x27;]) ?&gt;
+                (&lt;?= htmlspecialchars($movie[&#x27;title_original&#x27;]) ?&gt;),
+                &lt;?= $movie[&#x27;year&#x27;] ?&gt;
+            &lt;/li&gt;
+        &lt;?php endforeach; ?&gt;
+    &lt;/ol&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre></div>
+</details>
+</section>
+<section id="serials">
+<span class="time">55–65 минут</span>
+<h2>7. Каталог сериалов</h2>
+<p>В начале <code>app/index.php</code> замените <strong>только строку чтения файла</strong>. Сохраните файл и обновите браузер.</p>
+<div class="code" id="code-serials"><div class="code-bar"><span>app/index.php · одна строка</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>$json = file_get_contents(__DIR__ . &#x27;/data/serials.json&#x27;);</code></pre></div>
+<p class="result"><strong>25 записей.</strong> Первая строка — <strong>«База Куантико (Quantico), 2015»</strong>.</p>
+<p>Покажите, что в обоих файлах есть поля <code>title_russian</code>, <code>title_original</code> и <code>year</code>. После проверки верните строку чтения фильмов.</p>
+<div class="code" id="code-movies"><div class="code-bar"><span>app/index.php · одна строка</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>$json = file_get_contents(__DIR__ . &#x27;/data/movies.json&#x27;);</code></pre></div>
+</section>
+<section id="layout">
+<span class="time">65–80 минут</span>
+<h2>8. Минимальная вёрстка каталога</h2>
+<p>Оформите уже работающий каталог. Заголовок, счётчик и список поместим в <code>&lt;main&gt;</code>. CSS задаст ширину страницы, отступы и разделители между фильмами.</p>
+<h3>1. Подключите стили</h3>
+<p>Создайте <code>app/style.css</code> рядом с <code>index.php</code>. В <code>index.php</code> добавьте эти две строки перед <code>&lt;/head&gt;</code>. Первая задаёт ширину области просмотра на телефоне, вторая подключает CSS.</p>
+<div class="code" id="code-style_link"><div class="code-bar"><span>app/index.php · перед &lt;/head&gt;</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;style.css&quot;&gt;</code></pre></div>
+<h3>2. Добавьте контейнер</h3>
+<p>Вставьте <code>&lt;main&gt;</code> сразу после <code>&lt;body&gt;</code>, а <code>&lt;/main&gt;</code> перед <code>&lt;/body&gt;</code>. Заголовок, абзац со счётчиком и весь список должны оказаться внутри <code>&lt;main&gt;</code>. Блок PHP, который читает JSON, оставьте в начале файла.</p>
+<h3>3. Скопируйте CSS</h3>
+<p>Вставьте этот блок целиком в <code>app/style.css</code>. Сохраните оба файла и обновите <a href="http://localhost:8080/" target="_blank" rel="noopener">страницу каталога</a>.</p>
+<div class="code" id="code-styles"><div class="code-bar"><span>app/style.css · полный файл</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>body {
+    margin: 0;
+    padding: 32px 16px;
+    background: #f2f5fa;
+    color: #17243a;
+    font: 1rem/1.55 system-ui, sans-serif;
+}
+
+main {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: clamp(16px, 4vw, 28px);
+    background: white;
+    border: 1px solid #d8e2f2;
+    border-radius: 12px;
+}
+
+h1 {
+    margin: 0 0 8px;
+    font-size: clamp(1.5rem, 4vw, 2rem);
+    line-height: 1.2;
+}
+
+p {
+    margin: 0 0 16px;
+    color: #465574;
+}
+
+ol {
+    margin: 0;
+    padding-left: 32px;
+}
+
+li {
+    padding: 8px 0;
+    border-bottom: 1px solid #e4e9f2;
+}
+
+li:last-child {
+    border-bottom: 0;
+}</code></pre></div>
+<h3>Как выглядит результат</h3>
+<p>В примере показаны первые три позиции. В вашем каталоге выводятся все 25 фильмов.</p>
+<iframe class="catalog-preview" title="Пример оформления каталога" sandbox srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;ru&quot;&gt;&lt;head&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;&lt;style&gt;body {
+    margin: 0;
+    padding: 32px 16px;
+    background: #f2f5fa;
+    color: #17243a;
+    font: 1rem/1.55 system-ui, sans-serif;
+}
+
+main {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: clamp(16px, 4vw, 28px);
+    background: white;
+    border: 1px solid #d8e2f2;
+    border-radius: 12px;
+}
+
+h1 {
+    margin: 0 0 8px;
+    font-size: clamp(1.5rem, 4vw, 2rem);
+    line-height: 1.2;
+}
+
+p {
+    margin: 0 0 16px;
+    color: #465574;
+}
+
+ol {
+    margin: 0;
+    padding-left: 32px;
+}
+
+li {
+    padding: 8px 0;
+    border-bottom: 1px solid #e4e9f2;
+}
+
+li:last-child {
+    border-bottom: 0;
+}
+&lt;/style&gt;&lt;/head&gt;&lt;body&gt;&lt;main&gt;&lt;h1&gt;Каталог фильмов и сериалов&lt;/h1&gt;&lt;p&gt;Всего записей: 25&lt;/p&gt;&lt;ol&gt;&lt;li&gt;Джой (Joy), 2015&lt;/li&gt;&lt;li&gt;Лазурный берег (By the Sea), 2015&lt;/li&gt;&lt;li&gt;Сотрясение (Concussion), 2015&lt;/li&gt;&lt;/ol&gt;&lt;/main&gt;&lt;/body&gt;&lt;/html&gt;"></iframe>
+<details><summary>Готовый index.php с вёрсткой</summary>
+<div class="code" id="code-styled_index"><div class="code-bar"><span>app/index.php · полный файл с вёрсткой</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>&lt;?php
+header(&#x27;Content-Type: text/html; charset=UTF-8&#x27;);
+
+$json = file_get_contents(__DIR__ . &#x27;/data/movies.json&#x27;);
+
+if ($json === false) {
+    exit(&#x27;Не удалось прочитать файл.&#x27;);
+}
+
+$movies = json_decode($json, true);
+
+if (!is_array($movies) || !array_is_list($movies)) {
+    exit(&#x27;Ожидался JSON-массив записей.&#x27;);
+}
+
+if ($movies === []) {
+    exit(&#x27;Каталог пуст.&#x27;);
+}
+?&gt;
+&lt;!doctype html&gt;
+&lt;html lang=&quot;ru&quot;&gt;
+&lt;head&gt;
+    &lt;meta charset=&quot;utf-8&quot;&gt;
+    &lt;title&gt;Каталог фильмов и сериалов&lt;/title&gt;
+    &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;style.css&quot;&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;main&gt;
+        &lt;h1&gt;Каталог фильмов и сериалов&lt;/h1&gt;
+        &lt;p&gt;Всего записей: &lt;?= count($movies) ?&gt;&lt;/p&gt;
+        &lt;ol&gt;
+            &lt;?php foreach ($movies as $movie): ?&gt;
+                &lt;li&gt;
+                    &lt;?= htmlspecialchars($movie[&#x27;title_russian&#x27;]) ?&gt;
+                    (&lt;?= htmlspecialchars($movie[&#x27;title_original&#x27;]) ?&gt;),
+                    &lt;?= $movie[&#x27;year&#x27;] ?&gt;
+                &lt;/li&gt;
+            &lt;?php endforeach; ?&gt;
+        &lt;/ol&gt;
+    &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre></div>
+</details>
+</section>
+<section id="finish">
+<span class="time">80–90 минут</span>
+<h2>9. Проверка и остановка проекта</h2>
+<ol>
+<li>Покажите в браузере каталог из 25 фильмов.</li>
+<li>Сохраните архив папки <code>php-xml-lab</code>. Внутри должны быть <code>compose.yaml</code>, <code>app/index.php</code>, <code>app/style.css</code> и оба файла из <code>app/data</code>.</li>
+<li>Остановите контейнер из папки с <code>compose.yaml</code>.</li>
+</ol>
+<div class="code" id="code-down"><div class="code-bar"><span>Терминал · папка проекта</span><button class="copy" type="button" hidden>Копировать</button></div><pre><code>docker compose down</code></pre></div>
+</section>
+</main>
+<p id="copy-status" class="visually-hidden" role="status" aria-live="polite"></p>
+<script>
+document.querySelectorAll(".code").forEach(block => {
+  const button = block.querySelector(".copy");
+  const code = block.querySelector("pre code");
+  button.hidden = false;
+  let reset;
+  button.addEventListener("click", async () => {
+    const text = code.textContent;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch {
+      const field = document.createElement("textarea");
+      field.value = text;
+      field.readOnly = true;
+      Object.assign(field.style, {position:"fixed",left:"0",top:"0",opacity:"0"});
+      document.body.append(field);
+      field.select();
+      try { copied = document.execCommand("copy"); } catch {}
+      field.remove();
+      button.focus({preventScroll:true});
+    }
+    const status = document.getElementById("copy-status");
+    if (!copied) {
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+    const message = copied ? "Скопировано" : "Нажмите Ctrl+C";
+    status.textContent = message;
+    button.textContent = message;
+    clearTimeout(reset);
+    reset = setTimeout(() => { button.textContent = "Копировать"; status.textContent = ""; }, 2400);
+  });
+});
+</script>
+</body>
+</html>
